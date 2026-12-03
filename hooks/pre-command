@@ -394,6 +394,25 @@ echo "--- :julia: Installation Successful"
 echo "Julia ${JULIA_VERSION} successfully installed to ${unpack_dest}"
 "${unpack_dest}/bin/julia" -e 'using InteractiveUtils; versioninfo()'
 
+# Julia 1.11 and newer expand an empty `JULIA_DEPOT_PATH` entry to the depots bundled with
+# the installation; 1.10 and older also add `~/.julia`. On agents with a persistent `$HOME`
+# that depot can hold an old registry, and Pkg (before 1.14) lets the compat of the last
+# copy of a registry win, so a stale `~/.julia/registries/General` overrides the fresh one
+# in the isolated depot. Expand the empty entries for old versions the way new ones do.
+if [[ "${BUILDKITE_PLUGIN_JULIA_ISOLATED_DEPOT:-true}" == "true" ]]; then
+    JULIA_DEPOT_PATH="$("${unpack_dest}/bin/julia" --startup-file=no -e '
+      sep = Sys.iswindows() ? ";" : ":"
+      entries = split(ENV["JULIA_DEPOT_PATH"], sep)
+      if VERSION < v"1.11-"
+        bundled = [abspath(Sys.BINDIR, "..", "local", "share", "julia"),
+                   abspath(Sys.BINDIR, "..", "share", "julia")]
+        entries = vcat([isempty(e) ? bundled : [e] for e in entries]...)
+      end
+      print(join(entries, sep))')"
+    export JULIA_DEPOT_PATH
+    echo "JULIA_DEPOT_PATH: ${JULIA_DEPOT_PATH}"
+fi
+
 # Update the registry
 if [[ "${BUILDKITE_PLUGIN_JULIA_UPDATE_REGISTRY:-true}" == "true" ]]; then
     echo "--- :julia: Updating the registry"
