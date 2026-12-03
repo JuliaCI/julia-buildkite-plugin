@@ -97,7 +97,10 @@ follows:
   always contains an empty entry (added at the end if the inherited value has
   none), which Julia expands to the depots bundled with its installation.
   Without an inherited value this is `<depot>:`, as before v1.15. On Windows the
-  separator is `;`.
+  separator is `;`. Julia 1.10 and older also add `~/.julia` for an empty entry,
+  so for those versions the plugin replaces it with the bundled depots
+  themselves; otherwise a stale registry in a persistent `~/.julia` on the agent
+  would override the isolated depot's fresh one.
 
 A runner that does not evict caches, such as an agent with a persistent
 `$HOME`, must clean the cache directory itself, e.g. with a cron job that

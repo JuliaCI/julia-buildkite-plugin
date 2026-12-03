@@ -25,3 +25,7 @@ steps:
 
       # Always check we got the right architecture
       [[ "$$(julia -E 'Sys.ARCH')" == ":${ARCH?}" ]]
+
+      # The isolated depot comes with the bundled depots, but never with `~/.julia`
+      julia -e 'abspath(Sys.BINDIR, "..", "share", "julia") in DEPOT_PATH || error(DEPOT_PATH)'
+      julia -e 'joinpath(homedir(), ".julia") in DEPOT_PATH && error(DEPOT_PATH)'
