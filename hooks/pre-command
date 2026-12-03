@@ -135,13 +135,17 @@ else
     }
 fi
 
-# Look around to find `python3`; if it doesn't exist, complain
+# Look around to find `python3`; if it doesn't exist, complain. A `python3` on `PATH` is
+# not necessarily Python: on recent Windows it can be the Microsoft Store alias, which only
+# prints how to install Python, so check that each candidate runs.
 if [[ -z "${BUILDKITE_PLUGIN_JULIA_PYTHON+x}" ]]; then
-    if [[ -n "$(which python3 2>/dev/null)" ]]; then
-        PYTHON="$(which python3)"
-    elif [[ -n "$(which python 2>/dev/null)" ]] && [[ "$(python --version)" == "Python 3"* ]]; then
-        PYTHON="$(which python)"
-    fi
+    for candidate in python3 python; do
+        candidate="$(which "${candidate}" 2>/dev/null)" || continue
+        if [[ "$("${candidate}" --version 2>&1)" == "Python 3"* ]]; then
+            PYTHON="${candidate}"
+            break
+        fi
+    done
 else
     PYTHON="$(which "${BUILDKITE_PLUGIN_JULIA_PYTHON}")"
 fi
